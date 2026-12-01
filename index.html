@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Cue Prompter</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ───────────── Library ───────────── -->
+<section id="library" class="view">
+  <header class="lib-head">
+    <h1><span class="logo">●</span> Cue</h1>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">⚙</button>
+  </header>
+
+  <div class="lib-actions">
+    <button class="big-btn primary" id="openDrive">Open from Google Drive</button>
+    <button class="big-btn" id="openPaste">Paste a script</button>
+  </div>
+
+  <h2 class="lib-sub">Your scripts</h2>
+  <ul id="scriptList" class="script-list"></ul>
+  <p class="lib-empty" id="libEmpty" hidden>No scripts yet.</p>
+  <p class="lib-foot">Scripts you open are saved on this phone and work offline.</p>
+</section>
+
+<!-- ───────────── Prompter ───────────── -->
+<section id="prompter" class="view" hidden>
+  <div id="stage">
+    <div id="scroller"><div id="text"></div></div>
+    <div id="readline"><span class="caret">▶</span></div>
+    <div id="fadeTop"></div>
+    <div id="hud">
+      <span id="micDot" class="mic-dot" title="Microphone"></span>
+      <span id="hudTime">0:00</span>
+      <span id="hudWpm">— wpm</span>
+      <span id="hudLeft"></span>
+    </div>
+    <div id="adlibBanner" hidden>
+      <div class="adlib-title">AD LIB</div>
+      <div class="adlib-hint" id="adlibHint"></div>
+      <div class="adlib-timer" id="adlibTimer">0:00</div>
+    </div>
+    <div id="countdown" hidden></div>
+    <div id="wrap" hidden>
+      <div class="wrap-title">That's a wrap 🎬</div>
+      <dl class="wrap-stats" id="wrapStats"></dl>
+      <div class="wrap-btns">
+        <button class="big-btn primary" id="wrapAgain">Go again</button>
+        <button class="big-btn" id="wrapDone">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <nav id="controls">
+    <button class="ctl" id="cBack" aria-label="Back to library">✕</button>
+    <button class="ctl" id="cRestart" aria-label="Restart from top">⟲</button>
+    <button class="ctl" id="cPrevLine" aria-label="Previous line">▲</button>
+    <button class="ctl play" id="cPlay" aria-label="Start">▶</button>
+    <button class="ctl" id="cNextLine" aria-label="Next line">▼</button>
+    <button class="ctl mode" id="cMode" aria-label="Scroll mode">🎤</button>
+    <span class="ctl-group" id="speedGroup" hidden>
+      <button class="ctl sm" id="cSlower" aria-label="Slower">−</button>
+      <span id="speedVal">60</span>
+      <button class="ctl sm" id="cFaster" aria-label="Faster">+</button>
+    </span>
+    <button class="ctl sm" id="cSmaller" aria-label="Smaller text">A−</button>
+    <button class="ctl sm" id="cBigger" aria-label="Bigger text">A+</button>
+    <button class="ctl sm" id="cMirror" aria-label="Toggle mirror">⇋</button>
+  </nav>
+  <div id="toast" hidden></div>
+</section>
+
+<!-- ───────────── Drive picker ───────────── -->
+<dialog id="driveDlg">
+  <form method="dialog" class="dlg">
+    <header><h2>Google Drive</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+    <div class="row">
+      <input type="search" id="driveSearch" placeholder="Search doc names…" autocomplete="off">
+    </div>
+    <p class="muted" id="driveFolderNote" hidden></p>
+    <ul id="driveList" class="drive-list"></ul>
+    <p class="muted" id="driveStatus"></p>
+    <footer><button type="button" class="link-btn" id="driveSignOut">Sign out of Google</button></footer>
+  </form>
+</dialog>
+
+<!-- ───────────── Paste ───────────── -->
+<dialog id="pasteDlg">
+  <form method="dialog" class="dlg">
+    <header><h2 id="pasteHeading">Paste a script</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+    <input type="text" id="pasteTitle" placeholder="Title (optional)">
+    <textarea id="pasteText" rows="12" placeholder="Paste your script here.&#10;&#10;[Text in brackets] = ad-lib pause&#10;[[Double brackets]] = stage note"></textarea>
+    <footer><button type="button" class="big-btn primary" id="pasteSave">Save</button></footer>
+  </form>
+</dialog>
+
+<!-- ───────────── Settings ───────────── -->
+<dialog id="settingsDlg">
+  <form method="dialog" class="dlg settings">
+    <header><h2>Settings</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+
+    <h3>Display</h3>
+    <label class="toggle"><input type="checkbox" data-set="mirrorH"> Mirror left↔right <small>(beam-splitter glass)</small></label>
+    <label class="toggle"><input type="checkbox" data-set="mirrorV"> Flip upside-down</label>
+    <label>Text size <output data-out="fontSize"></output><input type="range" min="24" max="140" step="2" data-set="fontSize"></label>
+    <label>Line spacing <output data-out="lineHeight"></output><input type="range" min="1.1" max="2" step="0.05" data-set="lineHeight"></label>
+    <label>Side margins <output data-out="margin"></output><input type="range" min="0" max="30" step="1" data-set="margin"></label>
+    <label>Reading line position <output data-out="readLine"></output><input type="range" min="15" max="60" step="1" data-set="readLine"></label>
+    <label>Colour
+      <select data-set="theme">
+        <option value="white">White on black</option>
+        <option value="amber">Amber on black</option>
+        <option value="cyan">Cyan on black</option>
+        <option value="green">Green on black</option>
+      </select>
+    </label>
+    <label>Alignment
+      <select data-set="align"><option value="left">Left</option><option value="center">Centre</option></select>
+    </label>
+    <label>Screen orientation
+      <select data-set="orientation">
+        <option value="any">Follow the phone</option>
+        <option value="landscape">Lock landscape</option>
+        <option value="portrait">Lock portrait</option>
+      </select>
+    </label>
+    <label class="toggle"><input type="checkbox" data-set="dimRead"> Dim words already read</label>
+    <label class="toggle"><input type="checkbox" data-set="showHud"> Show timer &amp; pace</label>
+    <label class="toggle"><input type="checkbox" data-set="countdown"> 3-2-1 countdown</label>
+
+    <h3>Voice follow</h3>
+    <label>Resume after an ad-lib when I say
+      <select data-set="resumeWords">
+        <option value="1">the next word</option>
+        <option value="2">the next 2 words (recommended)</option>
+        <option value="3">the next 3 words</option>
+      </select>
+    </label>
+    <label>Language
+      <select data-set="lang">
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="en-AU">English (Australia)</option>
+        <option value="en-CA">English (Canada)</option>
+        <option value="en-IE">English (Ireland)</option>
+        <option value="en-IN">English (India)</option>
+      </select>
+    </label>
+    <label>Auto-scroll speed <output data-out="autoSpeed"></output><input type="range" min="10" max="300" step="5" data-set="autoSpeed"></label>
+
+    <h3>Google Drive</h3>
+    <label>OAuth Client ID
+      <input type="text" data-set="clientId" placeholder="123…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+    </label>
+    <label>Only show docs in folder <small>(optional, exact name)</small>
+      <input type="text" data-set="driveFolder" placeholder="e.g. Scripts" autocomplete="off">
+    </label>
+
+    <h3>Script cheat-sheet</h3>
+    <p class="muted">
+      <code>[like this]</code> pauses for an ad-lib. Scrolling picks back up when you say the words after it.<br>
+      <code>[[like this]]</code> is a stage note. It's shown in another colour and ignored by voice follow.<br>
+      Tap any word while prompting to jump there. A Bluetooth clicker or keyboard works too:
+      <b>Space</b> start/pause/skip ad-lib, <b>↑ ↓ / Page Up / Page Down</b> move a line.
+    </p>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
